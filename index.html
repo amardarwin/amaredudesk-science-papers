@@ -1305,6 +1305,14 @@ function showToast(msg, autoHideMs) {
   }
 }
 
+function wrapPdfAnsLines(ansHtml) {
+  if (!ansHtml) return "";
+  // Split on <br> so html2pdf can fill bottom-of-page space cleanly line-by-line without slicing text
+  const parts = String(ansHtml).split(/<br\s*\/?>/i).map(s => s.trim()).filter(Boolean);
+  if (parts.length <= 1) return `<div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;">${ansHtml}</div>`;
+  return parts.map(part => `<div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;margin-bottom:1.5px;">${part}</div>`).join("");
+}
+
 function buildPdfHtml(p, includeAnswers) {
   const t = UI[p.lang];
   const isPa = p.lang === "pa";
@@ -1313,8 +1321,8 @@ function buildPdfHtml(p, includeAnswers) {
     : (isPa ? "ਪ੍ਰਸ਼ਨ ਪੱਤਰ (Question Paper)" : "Question Paper Only");
 
   const instructionsHtml = isPa
-    ? `<div class="pdf-inst-box" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f766e;border-radius:6px;padding:8px 11px;margin-bottom:10px;font-size:11px;line-height:1.48;page-break-inside:avoid;">
-        <div style="font-weight:800;color:#0f172a;font-size:11.8px;margin-bottom:4px;">ਆਮ ਹਦਾਇਤਾਂ (General Instructions):</div>
+    ? `<div class="pdf-inst-box" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f766e;border-radius:6px;padding:7px 10px;margin-bottom:8px;font-size:10.8px;line-height:1.42;page-break-inside:avoid;">
+        <div style="font-weight:800;color:#0f172a;font-size:11.5px;margin-bottom:3px;">ਆਮ ਹਦਾਇਤਾਂ (General Instructions):</div>
         <ol style="margin:0 0 0 16px;padding:0;color:#1e293b;">
           <li>ਇਸ ਪ੍ਰਸ਼ਨ ਪੱਤਰ ਵਿੱਚ ਕੁੱਲ <b>23 ਪ੍ਰਸ਼ਨ</b> ਹਨ ਜੋ 4 ਭਾਗਾਂ (ਭਾਗ-ੳ, ਭਾਗ-ਅ, ਭਾਗ-ੲ ਅਤੇ ਭਾਗ-ਸ) ਵਿੱਚ ਵੰਡੇ ਗਏ ਹਨ।</li>
           <li><b>ਭਾਗ-ੳ (ਪ੍ਰਸ਼ਨ 1):</b> 20 ਬਹੁ-ਵਿਕਲਪੀ ਪ੍ਰਸ਼ਨ (MCQs), ਹਰੇਕ 1 ਅੰਕ (ਕੁੱਲ 20 ਅੰਕ)। ਸਾਰੇ ਪ੍ਰਸ਼ਨ ਲਾਜ਼ਮੀ ਹਨ।</li>
@@ -1324,8 +1332,8 @@ function buildPdfHtml(p, includeAnswers) {
           <li>ਜਿੱਥੇ ਅੰਦਰੂਨੀ ਛੋਟ (<b>ਜਾਂ / OR</b>) ਦਿੱਤੀ ਗਈ ਹੈ, ਉੱਥੇ ਕੋਈ ਇੱਕ ਪ੍ਰਸ਼ਨ ਹੀ ਹੱਲ ਕਰੋ।</li>
         </ol>
       </div>`
-    : `<div class="pdf-inst-box" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f766e;border-radius:6px;padding:8px 11px;margin-bottom:10px;font-size:11px;line-height:1.48;page-break-inside:avoid;">
-        <div style="font-weight:800;color:#0f172a;font-size:11.8px;margin-bottom:4px;">General Instructions:</div>
+    : `<div class="pdf-inst-box" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f766e;border-radius:6px;padding:7px 10px;margin-bottom:8px;font-size:10.8px;line-height:1.42;page-break-inside:avoid;">
+        <div style="font-weight:800;color:#0f172a;font-size:11.5px;margin-bottom:3px;">General Instructions:</div>
         <ol style="margin:0 0 0 16px;padding:0;color:#1e293b;">
           <li>This question paper contains <b>23 questions</b> divided into 4 sections (Sections A, B, C, and D).</li>
           <li><b>Section A (Q1):</b> 20 Multiple Choice Questions (MCQs) of 1 mark each (20 Marks). All questions are compulsory.</li>
@@ -1336,18 +1344,18 @@ function buildPdfHtml(p, includeAnswers) {
         </ol>
       </div>`;
 
-  let html = `<div style="width:100%;box-sizing:border-box;margin:0;padding:2px 6px;background:#ffffff;color:#0f172a;font-family:'Noto Sans Gurmukhi','Raavi','Inter',system-ui,sans-serif;line-height:1.45;font-size:11.5px;">
-    <div class="pdf-brand-hdr" style="background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);color:#ffffff;border-radius:8px;padding:12px 14px;margin-bottom:9px;page-break-inside:avoid;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.25);padding-bottom:6px;margin-bottom:6px;">
+  let html = `<div style="width:100%;box-sizing:border-box;margin:0;padding:2px 6px;background:#ffffff;color:#0f172a;font-family:'Noto Sans Gurmukhi','Raavi','Inter',system-ui,sans-serif;line-height:1.4;font-size:11.2px;">
+    <div class="pdf-brand-hdr" style="background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);color:#ffffff;border-radius:8px;padding:10px 14px;margin-bottom:8px;page-break-inside:avoid;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.25);padding-bottom:5px;margin-bottom:5px;">
         <div style="font-size:15px;font-weight:800;letter-spacing:0.02em;">⚡ AmaЯEduDesk</div>
         <div style="font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.18);padding:3px 9px;border-radius:999px;">${modeTag}</div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;">
         <div>
-          <div style="font-size:16px;font-weight:800;line-height:1.25;">${escHtml(p.title)}</div>
-          <div style="font-size:10.8px;color:#e2e8f0;margin-top:2px;">${escHtml(p.subtitle || "")} • ${escHtml(p.session || "PSEB 2026–27")}</div>
+          <div style="font-size:15.5px;font-weight:800;line-height:1.25;">${escHtml(p.title)}</div>
+          <div style="font-size:10.5px;color:#e2e8f0;margin-top:2px;">${escHtml(p.subtitle || "")} • ${escHtml(p.session || "PSEB 2026–27")}</div>
         </div>
-        <div style="text-align:right;font-size:10.8px;font-weight:700;white-space:nowrap;">
+        <div style="text-align:right;font-size:10.5px;font-weight:700;white-space:nowrap;">
           <div>${isPa ? "ਕੁੱਲ ਅੰਕ: 80" : "Max Marks: 80"}</div>
           <div>${isPa ? "ਸਮਾਂ: 3 ਘੰਟੇ" : "Time: 3 Hours"}</div>
         </div>
@@ -1355,55 +1363,60 @@ function buildPdfHtml(p, includeAnswers) {
     </div>
     ${instructionsHtml}`;
 
-  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:12px;margin:8px 0 6px;page-break-after:avoid;">${t.secA} (${t.marksA})</div>`;
+  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:11.8px;margin:7px 0 5px;page-break-after:avoid;">${t.secA} (${t.marksA})</div>`;
   p.mcqs.forEach(m => {
     const [qNum, qText, opts, cIdx, exp] = m;
-    html += `<div class="pdf-q" style="border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;margin-bottom:5px;page-break-inside:avoid;break-inside:avoid;">
+    html += `<div class="pdf-mcq" style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-bottom:4px;page-break-inside:avoid;break-inside:avoid;">
       <div><b>Q${escHtml(qNum)}.</b> ${escHtml(qText)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:3px;font-size:11px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:2px;font-size:10.8px;">
         ${opts.map((o, i) => `<div><b>${t.keys[i]}</b> ${escHtml(cleanOpt(o))}</div>`).join("")}
       </div>
-      ${includeAnswers ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;"><b>${isPa ? "ਉੱਤਰ" : "Ans"}: ${t.keys[cIdx]} ${escHtml(cleanOpt(opts[cIdx]))}</b> — ${escHtml(exp)}</div>` : ""}
+      ${includeAnswers ? `<div style="margin-top:3px;padding:3px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.6px;"><b>${isPa ? "ਉੱਤਰ" : "Ans"}: ${t.keys[cIdx]} ${escHtml(cleanOpt(opts[cIdx]))}</b> — ${escHtml(exp)}</div>` : ""}
     </div>`;
   });
 
-  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:12px;margin:10px 0 6px;page-break-after:avoid;">${t.secB} (${t.marksB})</div>`;
+  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:11.8px;margin:8px 0 5px;page-break-after:avoid;">${t.secB} (${t.marksB})</div>`;
   p.secB.forEach(([ql, mq, oq, ans]) => {
     const sp = oq ? splitMainOrAnswer(ans) : { main: ans, or: null };
-    html += `<div class="pdf-q" style="border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;margin-bottom:5px;page-break-inside:avoid;break-inside:avoid;">
-      <div><b>${escHtml(ql)}</b> ${escHtml(mq)}</div>
-      ${includeAnswers ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.main}</div>` : ""}
-      ${oq ? `<div style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:11px;"><b>${t.orWord}</b> ${escHtml(oq)}</div>` : ""}
-      ${includeAnswers && sp.or ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.or}</div>` : ""}
+    html += `<div class="${includeAnswers ? 'pdf-q-flow' : 'pdf-mcq'}" style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-bottom:4px;${includeAnswers ? '' : 'page-break-inside:avoid;break-inside:avoid;'}">
+      <div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;"><b>${escHtml(ql)}</b> ${escHtml(mq)}</div>
+      ${includeAnswers ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.main)}</div>` : ""}
+      ${oq ? `<div class="pdf-line" style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:10.8px;page-break-inside:avoid;break-inside:avoid;"><b>${t.orWord}</b> ${escHtml(oq)}</div>` : ""}
+      ${includeAnswers && sp.or ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.or)}</div>` : ""}
     </div>`;
   });
 
-  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:12px;margin:10px 0 6px;page-break-after:avoid;">${t.secC} (${t.marksC})</div>`;
+  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:11.8px;margin:8px 0 5px;page-break-after:avoid;">${t.secC} (${t.marksC})</div>`;
   p.secC.forEach(([ql, mq, oq, ans]) => {
     const sp = oq ? splitMainOrAnswer(ans) : { main: ans, or: null };
-    html += `<div class="pdf-q" style="border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;margin-bottom:5px;page-break-inside:avoid;break-inside:avoid;">
-      <div><b>${escHtml(ql)}</b> ${escHtml(mq)}</div>
-      ${includeAnswers ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.main}</div>` : ""}
-      ${oq ? `<div style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:11px;"><b>${t.orWord}</b> ${escHtml(oq)}</div>` : ""}
-      ${includeAnswers && sp.or ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.or}</div>` : ""}
+    html += `<div class="${includeAnswers ? 'pdf-q-flow' : 'pdf-mcq'}" style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-bottom:4px;${includeAnswers ? '' : 'page-break-inside:avoid;break-inside:avoid;'}">
+      <div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;"><b>${escHtml(ql)}</b> ${escHtml(mq)}</div>
+      ${includeAnswers ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.main)}</div>` : ""}
+      ${oq ? `<div class="pdf-line" style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:10.8px;page-break-inside:avoid;break-inside:avoid;"><b>${t.orWord}</b> ${escHtml(oq)}</div>` : ""}
+      ${includeAnswers && sp.or ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.or)}</div>` : ""}
     </div>`;
   });
 
-  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:12px;margin:10px 0 6px;page-break-after:avoid;">${t.secD} (${t.marksD})</div>`;
-  p.secD.forEach(([ql, pass, sqs, ort, dk, ans]) => {
+  html += `<div class="pdf-sec-hdr" style="background:#0f172a;color:#ffffff;padding:5px 10px;border-radius:5px;font-weight:800;font-size:11.8px;margin:8px 0 5px;page-break-after:avoid;">${t.secD} (${t.marksD})</div>`;
+  p.secD.forEach(([ql, pass, sqs, ort, dk, ans], dIdx) => {
     const sp = ort ? splitMainOrAnswer(ans) : { main: ans, or: null };
-    const diag = dk && PDF_DIAGRAMS[dk] ? `<div style="text-align:center;width:100%;margin:8px 0 4px;"><img src="${PDF_DIAGRAMS[dk]}" style="width:360px;max-width:100%;height:auto;display:inline-block;border-radius:6px;" alt="Diagram"/></div>` : "";
-    html += `<div class="pdf-q" style="border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;margin-bottom:6px;page-break-inside:avoid;break-inside:avoid;">
-      <div><b>${escHtml(ql)}</b></div>
-      <div style="background:#f8fafc;border-left:3px solid #2563eb;padding:4px 7px;margin:3px 0;font-size:11px;">${escHtml(pass)}</div>
-      <ol style="margin:3px 0 3px 16px;padding:0;font-size:11px;">${sqs.map(x => `<li>${escHtml(x)}</li>`).join("")}</ol>
-      ${includeAnswers ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.main}${sp.or ? "" : diag}</div>` : ""}
-      ${ort ? `<div style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:11px;"><b>${t.orWord}</b> ${escHtml(ort)}</div>` : ""}
-      ${includeAnswers && sp.or ? `<div style="margin-top:4px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:11px;">${sp.or}${diag}</div>` : ""}
+    const diag = dk && PDF_DIAGRAMS[dk] ? `<div class="pdf-diag" style="text-align:center;width:100%;height:190px;margin:4px 0 2px;padding:3px 0;page-break-inside:avoid;break-inside:avoid;"><img src="${PDF_DIAGRAMS[dk]}" width="310" height="180" style="width:310px;height:180px;display:inline-block;border-radius:6px;object-fit:contain;" alt="Diagram"/></div>` : "";
+    const keepWithPass = (p.num === 1 && p.lang === "pa" && dIdx === 1);
+    html += `<div class="${includeAnswers ? 'pdf-q-flow' : 'pdf-mcq'}" style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-bottom:5px;${includeAnswers ? '' : 'page-break-inside:avoid;break-inside:avoid;'}">
+      ${keepWithPass
+        ? `<div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;"><div><b>${escHtml(ql)}</b></div><div style="background:#f8fafc;border-left:3px solid #2563eb;padding:4px 7px;margin:3px 0;font-size:10.8px;">${escHtml(pass)}</div></div>`
+        : `<div class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;"><b>${escHtml(ql)}</b></div>
+      <div class="pdf-line" style="background:#f8fafc;border-left:3px solid #2563eb;padding:4px 7px;margin:3px 0;font-size:10.8px;page-break-inside:avoid;break-inside:avoid;">${escHtml(pass)}</div>`}
+      <ol style="margin:3px 0 3px 16px;padding:0;font-size:10.8px;">${sqs.map(x => `<li class="pdf-line" style="page-break-inside:avoid;break-inside:avoid;">${escHtml(x)}</li>`).join("")}</ol>
+      ${includeAnswers ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.main)}</div>` : ""}
+      ${includeAnswers && !sp.or && diag ? `<div class="pdf-diag-wrap" style="padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;page-break-inside:avoid;break-inside:avoid;">${diag}</div>` : ""}
+      ${ort ? `<div class="pdf-line" style="margin-top:4px;padding:3px 6px;background:#fffbeb;border:1px dashed #d97706;border-radius:4px;font-size:10.8px;page-break-inside:avoid;break-inside:avoid;"><b>${t.orWord}</b> ${escHtml(ort)}</div>` : ""}
+      ${includeAnswers && sp.or ? `<div style="margin-top:3px;padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;font-size:10.8px;">${wrapPdfAnsLines(sp.or)}</div>` : ""}
+      ${includeAnswers && sp.or && diag ? `<div class="pdf-diag-wrap" style="padding:4px 7px;background:#f0fdf4;border-left:3px solid #0f766e;page-break-inside:avoid;break-inside:avoid;">${diag}</div>` : ""}
     </div>`;
   });
 
-  html += `<div style="text-align:center;font-size:10px;color:#64748b;margin-top:10px;padding-top:6px;border-top:1px solid #e2e8f0;">⚡ AmaЯEduDesk • PSEB Class X Science Practice Papers (Session 2026–27)</div></div>`;
+  html += `<div style="text-align:center;font-size:10px;color:#64748b;margin-top:8px;padding-top:5px;border-top:1px solid #e2e8f0;">⚡ AmaЯEduDesk • PSEB Class X Science Practice Papers (Session 2026–27)</div></div>`;
   return html;
 }
 
@@ -1433,7 +1446,7 @@ async function generatePaperPdf(includeAnswers) {
           image: { type: "jpeg", quality: 0.94 },
           html2canvas: { scale: 1.5, useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-q", ".pdf-sec-hdr", ".pdf-brand-hdr", ".pdf-inst-box"] }
+          pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-mcq", ".pdf-line", ".pdf-diag-wrap", ".pdf-diag", ".pdf-sec-hdr", ".pdf-brand-hdr", ".pdf-inst-box"] }
         })
         .from(pdfHtml, "string")
         .save();
